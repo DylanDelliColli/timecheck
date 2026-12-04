@@ -59,8 +59,14 @@ scripts/check.sh
 Tests run a real build, open real SQLite and invoke the CLI, using synthetic fixtures
 without external network. The required check verifies fixture evidence, then builds
 real `data/` with `--no-evidence` for schema, integrity and compilation, marking all
-evidence unchecked. Write failing behavioral tests before changes. PR CI also
-checks changed claims against live archives; changing a source rechecks its consumers.
+evidence unchecked. Write failing behavioral tests before changes. Hosted checks
+do not run per pull request ([AGENTS.md](AGENTS.md#stack-and-required-checks) says
+when they run), so if your pull request changes `data/`, check its changed evidence
+against live archives yourself with
+`.venv/bin/python scripts/verify_evidence.py --base BASE --head HEAD --cache-dir .cache/snapshots`
+(it needs the network; BASE is the commit your branch started from, for example
+`$(git merge-base origin/release/v1 HEAD)`). Your reviewer runs it again. Changing a
+source rechecks its consumers.
 Nightly scheduled checks (04:17 UTC) and manual dispatch perform a full live build
 from `release/v1`. GitHub schedules only
 activate once this workflow exists on the default branch. Keep all build and cache

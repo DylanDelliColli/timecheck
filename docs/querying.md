@@ -69,8 +69,11 @@ HTML/text item can support promotion alongside advisory evidence. Inspect
 `pending_attestations` and `pending_manual_attestations`. Never commit real source
 bodies or scans.
 
-CI runs the offline check on pushes and pull requests, and live verification of
-changed evidence on pull requests. The full live archive job checks `release/v1`
+Hosted checks do not run per pull request; [AGENTS.md](../AGENTS.md#stack-and-required-checks)
+says when they run. A pull request that changes `data/` has its changed evidence
+verified against live archives by its author and again by its reviewer, with
+`.venv/bin/python scripts/verify_evidence.py --base BASE --head HEAD --cache-dir .cache/snapshots`
+(it needs the network). The full live archive job checks `release/v1`
 nightly at 04:17 UTC (`17 4 * * *`) and on manual dispatch. It fetches fresh bytes;
 there is no automatic sample job. Scheduled activation depends on GitHub running
 the workflow from the default branch; this release-branch workflow defines the job.

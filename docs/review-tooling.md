@@ -102,7 +102,12 @@ prefix and raw hash when available. These rows also appear on stderr in CI. For 
 gzip/zstd mismatch, diagnostics say whether decompression matches the pinned hash;
 that diagnostic never makes alternate raw bytes valid or changes the pin.
 
-CI compares evidence items by id and source metadata at the PR base/head commits.
+Hosted checks do not run per pull request ([AGENTS.md](../AGENTS.md#stack-and-required-checks)
+says when they run). The author of a pull request that changes `data/`, and again
+its reviewer, run
+`.venv/bin/python scripts/verify_evidence.py --base BASE --head HEAD --cache-dir .cache/snapshots`
+(it needs the network), which compares evidence items by id and source metadata at
+the BASE and HEAD commits.
 Status/review-only edits require no live fetch; changed quotes, locators, modes,
 sources or pins are checked individually. Every build still validates the whole
 graph structurally, and unselected evidence is explicitly `unchecked` in the report.

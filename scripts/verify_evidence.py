@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""CI-only evidence selection; structural checks always cover the complete graph."""
+"""Live check of changed (--base/--head) or sampled (--sample) evidence.
+
+Hosted checks do not run per pull request: the author and again the reviewer of a
+pull request that changes data/ run this locally with --base BASE --head HEAD
+(see AGENTS.md). Structural checks always cover the complete graph.
+"""
 import argparse
 from datetime import date
 import json
