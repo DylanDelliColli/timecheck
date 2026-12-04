@@ -304,10 +304,10 @@ not used by tests). `timecheck snapshot hash FILE` prints the sha256.
    (the synthetic fixtures with their synthetic snapshots: evidence fully verified).
 3. `.venv/bin/timecheck build --strict --no-evidence --data-dir data --out /tmp/timecheck-data.sqlite`
    (the real seed: schema and integrity, no evidence fetch; real snapshot bytes are
-   never committed). Evidence for real claims is verified live by
-   `scripts/verify_evidence.py --base BASE --head HEAD`, which the author and again
-   the reviewer of a pull request that changes `data/` run locally (hosted checks do
-   not run per pull request; see AGENTS.md), and by the scheduled job on `release/v1`.
+   never committed). For pull requests that change `data/`, the author and again
+   the reviewer verify changed evidence locally with
+   `.venv/bin/python scripts/verify_evidence.py --base BASE --head HEAD --cache-dir .cache/snapshots`
+   (it needs the network). The scheduled job on `release/v1` verifies all evidence live.
 Decision 2026-10-08 (raised by unit C1): the earlier form, a strict build of root
 `data/` against fixture snapshots, could pass only while `data/` was empty.
 
@@ -349,7 +349,8 @@ external database.
 ## Test strategy
 
 Unit and integration tests as under Interfaces, run by `scripts/check.sh` locally
-before every pull request and by the hosted workflow (triggers in AGENTS.md).
+before every pull request and by the hosted workflow on the triggers listed in
+[AGENTS.md](../../AGENTS.md#stack-and-required-checks).
 Real-journey checks per the brief: (1) full seed strict build with live
 verification, timed, plus the negative fixtures; (2) the Seamaster question and the
 Submariner lineage answered through `timecheck query` and SQL in the chief's lane;

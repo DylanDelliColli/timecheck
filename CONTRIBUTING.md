@@ -64,9 +64,9 @@ do not run per pull request ([AGENTS.md](AGENTS.md#stack-and-required-checks) sa
 when they run), so if your pull request changes `data/`, check its changed evidence
 against live archives yourself with
 `.venv/bin/python scripts/verify_evidence.py --base BASE --head HEAD --cache-dir .cache/snapshots`
-(it needs the network; BASE is the commit your branch started from, for example
-`$(git merge-base origin/release/v1 HEAD)`). Your reviewer runs it again. Changing a
-source rechecks its consumers.
+(it needs the network). Use the merge base with the target branch as BASE, for
+example `$(git merge-base origin/release/v1 HEAD)`. Your reviewer runs the same
+check. Changing a source rechecks its consumers.
 Nightly scheduled checks (04:17 UTC) and manual dispatch perform a full live build
 from `release/v1`. GitHub schedules only
 activate once this workflow exists on the default branch. Keep all build and cache
