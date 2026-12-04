@@ -219,7 +219,8 @@ network and without any real snapshot bytes in the repository.
    `quote_too_short`. `--strict`: every class is an error (exit 2). Without
    `--strict`: `snapshot_unavailable` is a warning. `--offline`: no fetching; every
    item without a local snapshot is `snapshot_unavailable`. `--only-changed PATHS`
-   (used by CI) restricts evidence checks to the claims in the given files.
+   restricts evidence checks to the claims in the given files (the local
+   changed-evidence check, `scripts/verify_evidence.py`, selects evidence ids instead).
 4. Compute `disputed` per the cardinality rules; compile the SQLite file (tables
    `brand, line, reference, caliber, source, claim, claim_object, claim_years,
    claim_review, evidence`; views below); write `report.json`.
@@ -303,8 +304,10 @@ not used by tests). `timecheck snapshot hash FILE` prints the sha256.
    (the synthetic fixtures with their synthetic snapshots: evidence fully verified).
 3. `.venv/bin/timecheck build --strict --no-evidence --data-dir data --out /tmp/timecheck-data.sqlite`
    (the real seed: schema and integrity, no evidence fetch; real snapshot bytes are
-   never committed). Evidence for real claims is verified live only in the PR job
-   (`--only-changed`) and the scheduled job on `release/v1`.
+   never committed). For pull requests that change `data/`, the author and again
+   the reviewer verify changed evidence locally with
+   `.venv/bin/python scripts/verify_evidence.py --base BASE --head HEAD --cache-dir .cache/snapshots`
+   (it needs the network). The scheduled job on `release/v1` verifies all evidence live.
 Decision 2026-10-08 (raised by unit C1): the earlier form, a strict build of root
 `data/` against fixture snapshots, could pass only while `data/` was empty.
 
@@ -345,8 +348,10 @@ external database.
 
 ## Test strategy
 
-Unit and integration tests as under Interfaces, run by `scripts/check.sh` locally and
-in CI. Real-journey checks per the brief: (1) full seed strict build with live
+Unit and integration tests as under Interfaces, run by `scripts/check.sh` locally
+before every pull request and by the hosted workflow on the triggers listed in
+[AGENTS.md](../../AGENTS.md#stack-and-required-checks).
+Real-journey checks per the brief: (1) full seed strict build with live
 verification, timed, plus the negative fixtures; (2) the Seamaster question and the
 Submariner lineage answered through `timecheck query` and SQL in the chief's lane;
 (3) an uncoached walkthrough by a code-blind evaluator from an empty checkout using
