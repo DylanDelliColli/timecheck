@@ -32,3 +32,15 @@ def test_nightly_schedule_verifies_full_graph(tmp_path):
     assert set(report['evidence_verification'].values()) == {'verified'}
     with sqlite3.connect(tmp_path / 'graph.sqlite') as db:
         assert len(report['evidence_verification']) == db.execute('SELECT COUNT(*) FROM evidence').fetchone()[0]
+
+
+def test_hosted_checks_skip_pull_requests_and_branch_pushes():
+    # The reviewer's local run is a pull request's check; hosted runs cover
+    # main, tags, the nightly verification and manual dispatch only.
+    workflow = yaml.load((ROOT / '.github/workflows/check.yml').read_text(), Loader=yaml.BaseLoader)
+    triggers = workflow['on']
+    assert 'pull_request' not in triggers and 'pull_request_target' not in triggers
+    assert triggers['push'] == {'branches': ['main'], 'tags': ['v*']}
+    assert triggers['schedule'] and 'workflow_dispatch' in triggers
+    assert set(workflow['jobs']) == {'offline', 'scheduled-evidence'}
+    assert all('pull_request' not in job.get('if', '') for job in workflow['jobs'].values())

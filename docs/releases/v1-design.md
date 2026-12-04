@@ -59,8 +59,8 @@ docs/querying.md          views, columns, CLI, worked examples (written for agen
 tests/                    pytest; tests/fixtures/data/ (synthetic entities),
                           tests/snapshots/<sha256>.bin (synthetic, project-authored)
 scripts/check.sh          required check (fixture strict build + real-data structural build)
-.github/workflows/check.yml   PR and push: scripts/check.sh plus live verification of
-                          changed claims; schedule: full live verification on release/v1
+.github/workflows/check.yml   push to main, tags (v*), dispatch: scripts/check.sh (never per PR);
+                          schedule and dispatch: full live verification on release/v1
 ```
 
 ### Identifiers

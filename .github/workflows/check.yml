@@ -1,7 +1,8 @@
 name: timecheck checks
 on:
   push:
-  pull_request:
+    branches: [main]
+    tags: ['v*']
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
@@ -25,32 +26,6 @@ jobs:
           path: |
             report.json
             build/check-fixtures-report.json
-  changed-evidence:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-      - run: python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
-      - uses: actions/cache@v4
-        with:
-          path: .cache/snapshots
-          key: archive-sha256-${{ hashFiles('data/**/*.json') }}
-          restore-keys: archive-sha256-
-      - name: Verify changed evidence items and items using changed sources
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: .venv/bin/python scripts/verify_evidence.py --base "$BASE_SHA" --head "$HEAD_SHA" --cache-dir .cache/snapshots
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: changed-evidence-report
-          path: report.json
   scheduled-evidence:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
