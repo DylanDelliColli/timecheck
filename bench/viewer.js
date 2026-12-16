@@ -1,6 +1,14 @@
+import { Inspection, landingHeight } from './camera.js'
 import * as T from './node_modules/three/build/three.module.js'
 import { Bench, dimensions as d } from './mechanics.js'
-import { studio, assembly, driver, scratch } from './parts.js'
+import {
+  studio,
+  assembly,
+  driver,
+  scratch,
+  furniture,
+  tweezers,
+} from './parts.js'
 
 const canvas = document.querySelector('canvas')
 const renderer = new T.WebGLRenderer({ canvas, antialias: true })
@@ -8,7 +16,11 @@ renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFSoftShadowMap
 const scene = new T.Scene()
 studio(scene)
-const work = assembly(scene)
+furniture(scene)
+const { working: work, fixed } = assembly(scene)
+work.name = 'WorkingScrew'
+const forceps = tweezers()
+scene.add(forceps)
 const b = new Bench()
 const blade = driver(b.tip)
 // With the blade raised the cutting edge appears above its point of contact.
@@ -18,35 +30,54 @@ const sight = new T.Mesh(
 )
 sight.rotation.x = -Math.PI / 2
 scene.add(blade, sight)
-const camera = new T.OrthographicCamera()
+const camera = new Inspection()
 let oblique = false,
   zoom = 0
 const button = (id) => document.getElementById(id)
 function frame() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   renderer.setSize(innerWidth, innerHeight)
-  const halfHeight =
-    Math.max(2.55, (3.9 * innerHeight) / innerWidth) / 1.22 ** zoom
-  const halfWidth = (halfHeight * innerWidth) / innerHeight
-  Object.assign(camera, {
-    left: -halfWidth,
-    right: halfWidth,
-    top: halfHeight,
-    bottom: -halfHeight,
-  })
-  camera.position.set(0.85, 10, oblique ? 10 : 0)
-  camera.up.set(0, 0, -1)
-  camera.lookAt(0.85, 0, 0)
-  camera.updateProjectionMatrix()
+  camera.frame(innerWidth, innerHeight, oblique, zoom)
   button('top').ariaPressed = String(!oblique)
   button('side').ariaPressed = String(oblique)
   draw()
 }
-const height = () => d.surface + b.lift + d.head
+const height = () => b.position.y + d.head
 const scars = new T.Group()
 work.add(scars)
+const landing = new T.Mesh(
+  new T.RingGeometry(0.17, 0.21, 48),
+  new T.MeshBasicMaterial({ depthTest: false, transparent: true }),
+)
+landing.rotation.x = -Math.PI / 2
+landing.renderOrder = 10
+scene.add(landing)
+let motion = null,
+  pending = false
+function animate(kind) {
+  motion = {
+    kind,
+    start: performance.now(),
+    y: work.position.y,
+    edge: blade.position.y,
+  }
+  draw()
+}
 function draw() {
-  work.position.y = d.surface + b.lift
+  const t = motion ? Math.min(1, (performance.now() - motion.start) / 170) : 1
+  const ease = t * t * (3 - 2 * t)
+  const pulse = Math.sin(Math.PI * t)
+  if (t === 1) motion = null
+  else if (!pending) {
+    pending = true
+    requestAnimationFrame(() => {
+      pending = false
+      draw()
+    })
+  }
+  const { x, y, z } = b.position
+  const moving = motion?.kind === 'move'
+  work.position.set(x, moving ? T.MathUtils.lerp(motion.y, y, ease) : y, z)
   work.rotation.y = b.angle
   while (scars.children.length > b.marks.length) {
     const mark = scars.children.at(-1)
@@ -58,26 +89,68 @@ function draw() {
   }
   for (const mark of b.marks.slice(scars.children.length))
     scars.add(scratch(mark))
+  const gripping = b.tool === 'tweezers'
+  blade.visible = !gripping
+  forceps.visible = gripping
+  const resistance = motion?.kind === 'resist' ? pulse : 0
+  const closed = b.held || moving || resistance
+  forceps.children.forEach(
+    (arm, i) =>
+      (arm.position.x = (i ? 1 : -1) * (d.radius + (closed ? 0.01 : 0.18))),
+  )
+  forceps.position.set(
+    b.x,
+    work.position.y + d.head * 0.55 + (closed ? 0 : 0.24) + resistance * 0.13,
+    b.z,
+  )
+  landing.visible = b.held
+  landing.position.set(b.x, landingHeight(b.x) + 0.01, b.z)
+  landing.material.color.set(
+    b.destination === 'hole' ? 0x47ffce : b.destination ? 0xffd785 : 0xfe8260,
+  )
   const drop = { good: d.floor - d.head, poor: 0.003, clear: 0.38 }
-  blade.position.set(b.x, height() + drop[b.contact], b.z)
-  sight.visible = oblique && b.contact === 'clear'
+  const edge = height() + drop[b.contact]
+  blade.position.set(
+    b.x,
+    motion?.kind === 'contact'
+      ? T.MathUtils.lerp(motion.edge, edge, ease)
+      : edge,
+    b.z,
+  )
+  blade.scale.z = b.tip.thickness / d.tip.thickness
+  sight.visible = oblique && b.contact === 'clear' && !gripping
   sight.position.set(b.x, height() + 0.006, b.z)
   blade.rotation.y = b.rotation
   blade.children[0].material.color.set(
     { clear: 0xd98a34, good: 0x36b5a6, poor: 0xe45927 }[b.contact],
   )
+  for (const id of ['fine', 'stock', 'tweezers'])
+    button(id).ariaPressed = String(id === b.tool)
+  const dressed = b.stock.thickness === d.tip.thickness
+  button('stock').classList.toggle('dressed', dressed)
+  button('dress').disabled = dressed || b.tool !== 'stock'
+  button('dress').textContent = dressed ? 'Dressed' : 'Dress stock'
   renderer.render(scene, camera)
 }
 Object.defineProperty(window, 'observation', {
   get() {
-    const p = new T.Vector3(0, height(), 0).project(camera)
+    const { x, y, z } = work.position
     return {
       angle: b.angle,
+      thickness: blade.children[0].geometry.parameters.depth * blade.scale.z,
       lift: b.lift,
       rotation: b.rotation,
       contact: b.contact,
       marks: structuredClone(b.marks),
-      axis: [((1 + p.x) * innerWidth) / 2, ((1 - p.y) * innerHeight) / 2],
+      axis: camera.project(x, y + d.head, z),
+      hole: camera.project(0, d.surface, 0),
+      north: camera.project(d.tray.x, d.tray.floor, -0.55),
+      south: camera.project(d.tray.x, d.tray.floor, 0.55),
+      location: b.location,
+      moving: !!motion,
+      position: work.position.toArray(),
+      fixed: fixed.matrixWorld.toArray(),
+      count: scene.getObjectsByProperty('name', 'WorkingScrew').length,
     }
   },
 })
@@ -86,26 +159,17 @@ let pointer = null,
   remainder = 0,
   mode
 function release() {
+  const wasDown = b.contact !== 'clear'
   b.release()
   remainder = 0
   if (pointer !== null && canvas.hasPointerCapture(pointer))
     canvas.releasePointerCapture(pointer)
   pointer = null
-  draw()
+  if (wasDown) animate('contact')
+  else draw()
 }
 function aim(event) {
-  const ray = new T.Raycaster()
-  ray.setFromCamera(
-    {
-      x: (2 * event.clientX) / innerWidth - 1,
-      y: 1 - (2 * event.clientY) / innerHeight,
-    },
-    camera,
-  )
-  const point = ray.ray.intersectPlane(
-    new T.Plane(new T.Vector3(0, 1, 0), -height()),
-    new T.Vector3(),
-  )
+  const point = camera.intersect(event.clientX, event.clientY, b)
   b.aim(point.x, point.z)
 }
 canvas.oncontextmenu = (e) => e.preventDefault()
@@ -118,6 +182,16 @@ canvas.onpointermove = (e) => {
   }
 }
 canvas.onpointerdown = (e) => {
+  if (b.tool === 'tweezers') {
+    if (e.button !== 0) return
+    aim(e)
+    const held = b.held
+    const action = b.handle()
+    if (held !== b.held) animate('move')
+    else if (action) animate(action)
+    else draw()
+    return
+  }
   if (e.button !== 2) return
   e.preventDefault()
   canvas.focus()
@@ -126,14 +200,33 @@ canvas.onpointerdown = (e) => {
   remainder = 0
   pointer = e.pointerId
   canvas.setPointerCapture(pointer)
+  animate('contact')
+}
+canvas.onpointerup = canvas.onlostpointercapture = release
+canvas.addEventListener('blur', release)
+function cancel() {
+  release()
+  b.cancel()
+  motion = null
   draw()
 }
-canvas.onpointerup =
-  canvas.onpointercancel =
-  canvas.onlostpointercapture =
-    release
-canvas.addEventListener('blur', release)
-window.addEventListener('blur', release)
+window.addEventListener('blur', cancel)
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') cancel()
+})
+canvas.onpointercancel = cancel
+for (const id of ['fine', 'stock', 'tweezers'])
+  button(id).onclick = () => {
+    release()
+    b.select(id)
+    motion = null
+    draw()
+  }
+button('dress').onclick = () => {
+  release()
+  b.dress()
+  draw()
+}
 canvas.addEventListener(
   'wheel',
   (e) => {
@@ -151,11 +244,13 @@ canvas.addEventListener(
 )
 button('undo').onclick = () => {
   release()
+  motion = null
   b.undo()
   draw()
 }
 button('reset').onclick = () => {
   release()
+  motion = null
   b.reset()
   draw()
 }

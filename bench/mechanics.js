@@ -21,6 +21,10 @@ export const dimensions = {
     [0.38, 1.44],
     [-0.95, 1.18],
   ],
+  shaft: 0.98,
+  tray: { x: -4, radius: 1.65, floor: -1.06 },
+  returnRadius: 0.24,
+  stockThickness: 0.3,
   tip: { width: 1.46, thickness: 0.14 },
 }
 const d = dimensions
@@ -51,9 +55,66 @@ export class Bench {
     this.steps = 0
     this.rotation = 0
     this.marks = []
-    this.tip = { ...d.tip }
+    this.tool = 'fine'
+    this.fine = { ...d.tip }
+    this.stock = { ...d.tip, thickness: d.stockThickness }
+    this.held = false
+    this.rest = null
     this.release()
     this.aim(-1.25, 0.95)
+  }
+  get tip() {
+    return this.tool === 'stock' ? this.stock : this.fine
+  }
+  select(tool) {
+    this.cancel()
+    this.tool = tool
+  }
+  dress() {
+    if (this.tool === 'stock') {
+      this.release()
+      this.stock.thickness = d.tip.thickness
+    }
+  }
+  get location() {
+    if (this.held) return 'held'
+    if (this.rest) return 'resting'
+    return this.steps === limit ? 'loose' : 'threaded'
+  }
+  get position() {
+    if (this.held)
+      return { x: this.x, y: d.surface + d.head + d.shaft + 0.18, z: this.z }
+    return this.rest ?? { x: 0, y: d.surface + this.lift, z: 0 }
+  }
+  get destination() {
+    const { x, z } = this
+    const r = Math.hypot(x, z)
+    if (r <= d.returnRadius) return 'hole'
+    if (r <= 0.65) return 'bridge'
+    if (Math.hypot(x - d.tray.x, z) <= d.tray.radius - d.radius) return 'tray'
+    return null
+  }
+  handle() {
+    if (this.tool !== 'tweezers') return
+    if (!this.held) {
+      const { x, z } = this.position
+      if (Math.hypot(this.x - x, this.z - z) > d.radius) return
+      if (this.steps !== limit) return 'resist'
+      this.aim(x, z)
+      this.held = true
+    } else if (this.destination) {
+      this.save()
+      this.held = false
+      const base = this.destination === 'tray' ? d.tray.floor : d.surface
+      this.rest =
+        this.destination === 'hole'
+          ? null
+          : { x: this.x, y: base + d.shaft, z: this.z }
+    }
+  }
+  cancel() {
+    this.release()
+    this.held = false
   }
   get angle() {
     return this.steps * step
@@ -65,6 +126,7 @@ export class Bench {
     if (this.contact === 'clear') Object.assign(this, { x, z })
   }
   press() {
+    if (this.rest || this.tool === 'tweezers') return
     this.contact = fit(this.x, this.z, this.rotation - this.angle, this.tip)
     if (this.contact === 'good') {
       this.x = this.z = 0
@@ -78,15 +140,20 @@ export class Bench {
     this.saved = false
   }
   save() {
-    this.history.push({ steps: this.steps, marks: [...this.marks] })
+    this.history.push({
+      rest: this.rest,
+      steps: this.steps,
+      marks: [...this.marks],
+    })
     this.saved = true
   }
   undo() {
+    if (this.held) return this.cancel()
     this.release()
     Object.assign(this, this.history.pop())
   }
   turn(n) {
-    if (!n) return
+    if (this.tool === 'tweezers' || !n) return
     if (this.contact === 'clear') {
       this.rotation += n * step
     } else if (this.contact === 'poor') {

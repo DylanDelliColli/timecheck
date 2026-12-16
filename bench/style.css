@@ -93,3 +93,19 @@ aside p:last-child {
 canvas:focus {
   outline: none;
 }
+button i {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 8px;
+  width: 26px;
+  height: 3px;
+  background: currentColor;
+}
+#stock:not(.dressed) i {
+  height: 7px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+  background: none;
+}
