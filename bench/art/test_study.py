@@ -37,7 +37,7 @@ def probe(editable):
     close(s.dimensions.x, 2 * d["radius"])
     head = hit(s, (0, 0.4, 1)).z
     close(head, d["head"])
-    close(s.dimensions.z - head, 0.98)
+    close(s.dimensions.z - head, d["shaft"])
     # A generator of the thread cylinder meets successive crests one pitch apart.
     crests = sorted(
         {

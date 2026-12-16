@@ -123,7 +123,7 @@ def screw(d, steel, shadow):
         ):
             p.material_index = 1
     soften(o, 0.016)
-    core = soften(disc("Arbor", 0.264, -0.98, 0, steel), 0.025)
+    core = soften(disc("Arbor", 0.264, -d["shaft"], 0, steel), 0.025)
     points = []
     faces = []
     for x, y, z in helix(d["pitch"]):

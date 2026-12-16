@@ -56,6 +56,14 @@
         1.18
       ]
     ],
+    "shaft": 0.98,
+    "tray": {
+      "x": -4,
+      "radius": 1.65,
+      "floor": -1.06
+    },
+    "returnRadius": 0.24,
+    "stockThickness": 0.3,
     "tip": {
       "width": 1.46,
       "thickness": 0.14
