@@ -1,8 +1,14 @@
 # Contributing
 
 Code is MIT; `data/` is ODbL 1.0 with DbCL for contents. Every commit needs a
-Developer Certificate of Origin sign-off (`git commit -s`). Submit a pull request;
-workers target `release/v1`. Never enter a catalogue fact from memory.
+Developer Certificate of Origin sign-off (`git commit -s`). Submit changes by pull request.
+For the [watchmaking study](docs/PRD.md) (`timecheck-hw4`), branch from
+`release/watchmaking` and target it with `gh pr create --base release/watchmaking`.
+
+## Database contributions
+
+See the [archived database PRD](docs/releases/v1-PRD.md) for v1 scope.
+Never enter a catalogue fact from memory.
 
 Each entity lives in its type directory with its slug as filename. Files have
 `schema_version: 1`; relationships and attributes are claims, not entity fields.
@@ -48,10 +54,12 @@ Unknown year bounds and their evidence IDs are null. Known inclusive bounds (inc
 computed, never stored in JSON. A second verified predecessor is reported as a
 branch and excluded from lineage diffs.
 
+## Local checks
+
 Use Python 3.13 and a worktree-local virtual environment:
 
 ```sh
-python3 -m venv .venv
+python3.13 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
 scripts/check.sh
 ```
@@ -65,7 +73,8 @@ when they run), so if your pull request changes `data/`, check its changed evide
 against live archives yourself with
 `.venv/bin/python scripts/verify_evidence.py --base BASE --head HEAD --cache-dir .cache/snapshots`
 (it needs the network). Use the merge base with the target branch as BASE, for
-example `$(git merge-base origin/release/v1 HEAD)`. Your reviewer runs the same
+example `$(git merge-base origin/release/v1 HEAD)` for database v1 work targeting
+`release/v1`. Your reviewer runs the same
 check. Changing a source rechecks its consumers.
 Nightly scheduled checks (04:17 UTC) and manual dispatch perform a full live build
 from `release/v1`. GitHub schedules only
