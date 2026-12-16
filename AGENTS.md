@@ -1,21 +1,23 @@
 # Working on timecheck
 
 This repository is led by an [Alleyoop](https://github.com/DylanDelliColli/alleyoop)
-chief: workers build, and a fresh reviewer merges each pull request into `release/v1`.
+chief: workers build, and a fresh reviewer merges each pull request into the target branch.
 
-## Product sources
+## Watchmaking study
 
-- PRD: `docs/PRD.md`
-- Current release brief: `docs/releases/v1.md`
-- Design record for v1: `docs/releases/v1-design.md` (interfaces every bead codes
-  against; a change to one goes through the chief)
-- Release bead: `timecheck-wfn`
+The operator approved the [watchmaking PRD](docs/PRD.md) at `72e5661` on
+2026-12-16 in `timecheck-lx8`. Track the one-screw study in `timecheck-hw4`.
+Target `release/watchmaking` for this work.
 
-Both product documents were approved on 2026-10-08 (release bead, comments 4 and 5).
+## Database v1
 
-## What v1 is
+The [archived database PRD](docs/releases/v1-PRD.md) and
+[v1 brief](docs/releases/v1.md) were approved on 2026-10-08
+(`timecheck-wfn`, comments 4 and 5). The brief uses the PRD's original path.
+Changes to interfaces in the [v1 design record](docs/releases/v1-design.md)
+go through the chief. Database evaluation remains separate on `release/v1`.
 
-An openly licensed, provenance-first graph of wristwatch references and calibers,
+The database is an openly licensed, provenance-first graph of wristwatch references and calibers,
 delivered as data files in git compiled into SQLite with canonical views and a CLI.
 There is no frontend in v1. Every relationship is a claim with evidence (pinned
 archived snapshot, hash, exact quote). **No agent writes a catalogue fact from
@@ -32,11 +34,13 @@ here: the store is populated and its issues are not in git.
 
 - `main` is the base branch. It is frozen during the release except through the
   brief's interrupt policy. Merging into `main` belongs to the operator.
-- Release branch: `release/v1`, cut from `main` at `a0953309e527ebac912b0f2e36336f0672320280`.
+- Watchmaking branch: `release/watchmaking`, cut from `main` at
+  `d45a8c93c4b6caf98c2198e603a59b81d450ee34`.
+- Database v1 branch: `release/v1`, cut from `main` at `a0953309e527ebac912b0f2e36336f0672320280`.
 - Remote: `origin` = `git@github.com:DylanDelliColli/timecheck.git`.
 - Worker worktrees: `/home/ddc/dev-env/timecheck-wk-<bead>`, on a branch of the same
-  name cut from `release/v1`. Pull requests go into `release/v1`
-  (`gh pr create --base release/v1`).
+  name cut from the target branch. For the watchmaking study, branch from
+  `release/watchmaking` and use `gh pr create --base release/watchmaking`.
 
 ## Stack and required checks
 

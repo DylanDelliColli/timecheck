@@ -2,7 +2,8 @@
 
 - Release, release bead and brief revision: `v1` (`v0.1.0`), bead `timecheck-wfn`,
   brief `docs/releases/v1.md` sha256 `41a46903089ac9db915345da2ad3967538d9f5ddbf3fcb66eee31f6d328acb83`,
-  PRD `docs/PRD.md` sha256 `b082870653b9851f329ee4375743afab28af85f6f791d62588f474b6bf7d9cdb`.
+  [archived database PRD](v1-PRD.md) (originally `docs/PRD.md`)
+  sha256 `b082870653b9851f329ee4375743afab28af85f6f791d62588f474b6bf7d9cdb`.
 - Base commit the record describes: `a0953309e527ebac912b0f2e36336f0672320280` (`main`,
   from which `release/v1` is cut). The repository holds no product code at this commit.
 - Depth, and why: light. The release creates a fresh system with no authentication, no

@@ -1,6 +1,19 @@
 # timecheck
 
-timecheck is a provenance-first graph of wristwatch references and calibers. JSON
+## Watchmaking study
+
+The [watchmaking PRD](docs/PRD.md) describes a local bench for practising
+how to remove and refit one bridge screw. The operator approved the PRD on
+2026-12-16 in `timecheck-lx8`. Work on the study (`timecheck-hw4`) targets
+`release/watchmaking`, cut from `main` at `d45a8c93`. To follow the study:
+
+```sh
+GIT_SSH_COMMAND='ssh -o BatchMode=yes' git clone --branch release/watchmaking git@github.com:DylanDelliColli/timecheck.git timecheck-watchmaking
+```
+
+## Watch database
+
+The database is a provenance-first graph of wristwatch references and calibers. JSON
 files in git compile into SQLite tables, six canonical views and a CLI for
 programmers and agents. Every relationship and attribute is a claim with a source,
 pinned archived snapshot, raw-byte hash, quote and locator. Competing claims,
@@ -13,13 +26,12 @@ for current gaps. There is no frontend in v1.
 
 ## Build and query
 
-Use Python 3.13 or newer. While v1 is being developed, clone `release/v1`
-with an authorized GitHub SSH key:
+The database is on `main`. Use Python 3.13 and an authorized GitHub SSH key:
 
 ```sh
-GIT_SSH_COMMAND='ssh -o BatchMode=yes' git clone --branch release/v1 git@github.com:DylanDelliColli/timecheck.git
+GIT_SSH_COMMAND='ssh -o BatchMode=yes' git clone --branch main git@github.com:DylanDelliColli/timecheck.git
 cd timecheck
-python3 -m venv .venv
+python3.13 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
 scripts/check.sh
 .venv/bin/timecheck build --strict --no-evidence --data-dir data
@@ -90,9 +102,10 @@ Python's standard library; a separate `sqlite3` executable is optional.
 Contributions are pull requests. Start with [CONTRIBUTING.md](CONTRIBUTING.md):
 source and reuse policy, schema conventions, proposed claims, evidence verification,
 tests and DCO sign-off (`git commit -s`). Never enter a catalogue fact from memory.
-For the current worker release, target `release/v1`.
+Target `release/watchmaking` for watchmaking pull requests.
 
 Code is [MIT](LICENSE). Data under `data/` is [ODbL 1.0 with DbCL](data/LICENSE).
-Third-party verification excerpts retain their attribution and rights. The
-[PRD](docs/PRD.md), [v1 brief](docs/releases/v1.md) and
-[design record](docs/releases/v1-design.md) explain the product and contracts.
+Third-party verification excerpts retain their attribution and rights.
+The [archived database PRD](docs/releases/v1-PRD.md) and
+[v1 brief](docs/releases/v1.md) were approved on 2026-10-08 in `timecheck-wfn`.
+The [v1 design record](docs/releases/v1-design.md) describes the database interfaces.

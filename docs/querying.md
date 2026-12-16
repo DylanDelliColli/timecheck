@@ -2,18 +2,18 @@
 
 Start here to build a local database, answer the five v1 questions and follow a
 result back to its evidence. Run commands from the repository root. You need
-Python 3.13 or newer, git and an authorized GitHub SSH key for cloning.
+Python 3.13, git and an authorized GitHub SSH key for cloning.
 No standalone SQLite client is required.
 
 ## Agent quick start
 
-These ten shell lines clone the current release, install the CLI, check it, build
+These ten shell lines clone `main` for the database, install the CLI, check it, build
 the real seed without network and find the evidence for a Presage movement claim:
 
 ```sh
-GIT_SSH_COMMAND='ssh -o BatchMode=yes' git clone --branch release/v1 git@github.com:DylanDelliColli/timecheck.git
+GIT_SSH_COMMAND='ssh -o BatchMode=yes' git clone --branch main git@github.com:DylanDelliColli/timecheck.git
 cd timecheck
-python3 -m venv .venv
+python3.13 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
 scripts/check.sh
 .venv/bin/timecheck build --strict --no-evidence --data-dir data
