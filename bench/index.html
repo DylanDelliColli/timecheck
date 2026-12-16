@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Timecheck · Train bridge</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+  <canvas
+    tabindex="0"
+    aria-label="Train bridge with working screw on the left"
+  ></canvas>
+  <header>
+    <h1>Timecheck <span>Train bridge</span></h1>
+    <nav>
+      <button id="undo">Undo</button>
+      <button id="reset">Reset</button>
+      <button id="help" popovertarget="guide">Help</button>
+    </nav>
+  </header>
+  <aside id="guide" popover>
+    <strong>Flat screwdriver</strong>
+    <p>
+      Aim at the left screw. Roll the wheel to line up the edge with the slot.
+    </p>
+    <p>
+      Hold the right button to lower the blade. A good fit settles into the
+      slot. If the edge rests across the head, turning will scratch it.
+    </p>
+    <p>
+      Wheel up to loosen, down to tighten. Release to lift. Undo removes the
+      last scratch or turn.
+    </p>
+  </aside>
+  <footer>
+    <nav>
+      <button id="top" aria-pressed="true">Overhead</button
+      ><button id="side" aria-pressed="false">Oblique</button>
+    </nav>
+    <nav>
+      <button id="out" aria-label="Zoom out">−</button
+      ><button id="in" aria-label="Zoom in">+</button>
+    </nav>
+  </footer>
+  <script type="module" src="viewer.js"></script>
+</html>
