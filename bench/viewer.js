@@ -202,8 +202,9 @@ canvas.onpointermove = (e) => {
 canvas.onpointerdown = (e) => {
   if (b.tool === 'tweezers') {
     if (e.button !== 0) return
-    aim(e)
     const held = b.held
+    // Only movement changes a held screw’s aim. Drop where the ring is.
+    if (!held) aim(e)
     const action = b.handle()
     if (held !== b.held) animate('move')
     else if (action) animate(action)

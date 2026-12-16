@@ -361,3 +361,88 @@ test('missing or corrupt study stops practice visibly', async (t) => {
     assert.equal(await page.locator('button:visible:enabled').count(), 0)
   }
 })
+
+test('stationary second press drops at the visible landing ring', async (t) => {
+  const server = await serve()
+  t.after(() => server.close())
+  const browser = await chromium.launch({
+    args: ['--enable-unsafe-swiftshader'],
+  })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+  page.setDefaultTimeout(5000)
+  await page.goto('http://127.0.0.1:' + server.address().port)
+  await page.waitForFunction(() => window.observation?.study.includes('Ruby1'))
+  const { mouse } = page
+  const settled = async () => {
+    await page.waitForFunction(() => !window.observation.moving)
+    return page.evaluate(() => window.observation)
+  }
+  const tap = async () => {
+    await mouse.down()
+    await mouse.up()
+    return settled()
+  }
+  // Sample the right edge of the rendered ring, about 20 px from its centre.
+  async function ring(x, y, rgb) {
+    const { data, width } = PNG.sync.read(await page.screenshot())
+    const i = 4 * (width * y + x + 20)
+    const pixel = [...data.subarray(i, i + 3)]
+    assert.ok(pixel.every((v, j) => Math.abs(v - rgb[j]) < 5), String(pixel))
+  }
+  const turquoise = [71, 255, 206]
+  const gold = [255, 215, 133]
+  await mouse.move(741, 384)
+  await mouse.down({ button: 'right' })
+  await mouse.wheel(0, -4800)
+  await page.waitForFunction(() => window.observation.location === 'loose')
+  await mouse.up({ button: 'right' })
+  await page.locator('#tweezers').click()
+  const loose = await settled()
+
+  async function repeat(origin, x, y, ringY, color) {
+    await mouse.move(x, y)
+    const held = await tap()
+    assert.equal(held.location, 'held')
+    const [px, , pz] = origin.position
+    assert.deepEqual(held.position, [px, 1.48, pz])
+    await ring(Math.round(origin.axis[0]), ringY, color)
+    const dropped = await tap()
+    assert.equal(dropped.location, origin.location, `pickup at (${x}, ${y})`)
+    assert.deepEqual(dropped.position, origin.position)
+  }
+  for (const view of ['top', 'side']) {
+    await page.locator('#' + view).click()
+    const y = view === 'top' ? 384 : 313
+    for (const x of [741, 786]) await repeat(loose, x, y, 384, turquoise)
+  }
+
+  // Switch views with the keyboard so the pointer stays on the raised head.
+  await mouse.move(741, 313)
+  assert.equal((await tap()).location, 'held')
+  await page.locator('#top').press('Enter')
+  await ring(741, 384, turquoise)
+  assert.deepEqual((await tap()).position, loose.position)
+  await mouse.move(741, 384)
+  await tap()
+  await mouse.move(100, 384)
+  await ring(100, 384, [254, 130, 96])
+  assert.equal((await tap()).location, 'held')
+  await mouse.move(320, 384)
+  await ring(320, 384, gold)
+  const parked = await tap()
+  assert.equal(parked.location, 'resting')
+  assert.ok(Math.abs(parked.position[0] + 4) < 0.01)
+  for (const view of ['top', 'side']) {
+    await page.locator('#' + view).click()
+    const [y, ringY] = view === 'top' ? [384, 384] : [366, 463]
+    for (const x of [320, 380]) await repeat(parked, x, y, ringY, gold)
+  }
+  await mouse.move(320, 366)
+  await tap()
+  await mouse.move(741, 384)
+  await ring(741, 384, turquoise)
+  assert.deepEqual((await tap()).position, loose.position)
+  await page.locator('#undo').click()
+  assert.deepEqual((await settled()).position, parked.position)
+})
