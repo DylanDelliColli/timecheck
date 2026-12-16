@@ -5,7 +5,7 @@ import { chromium } from 'playwright'
 import { PNG } from 'pngjs'
 import { serve } from './server.js'
 
-test('mouse practice and visible recovery at laptop width', async (t) => {
+test('mouse practice and visible recovery at laptop and desktop widths', async (t) => {
   const server = await serve()
   t.after(() => server.close())
   const browser = await chromium.launch({
@@ -18,6 +18,11 @@ test('mouse practice and visible recovery at laptop width', async (t) => {
   const page = await context.newPage()
   page.on('pageerror', (e) => assert.fail(e.message))
   await page.goto('http://127.0.0.1:' + server.address().port)
+  await page.waitForFunction(
+    () => window.observation?.study.includes('Ruby1'),
+    null,
+    { timeout: 5000 },
+  )
   const state = () => page.evaluate(() => window.observation)
   const { mouse } = page
   const aim = async () => mouse.move(...(await state()).axis)
@@ -35,8 +40,12 @@ test('mouse practice and visible recovery at laptop width', async (t) => {
     )
   }
   await mkdir('frames', { recursive: true })
-  const shot = async (name) =>
-    PNG.sync.read(await page.screenshot({ path: 'frames/' + name + '.png' }))
+  const shot = async (name) => {
+    await page.waitForFunction(() => !window.observation.moving)
+    return PNG.sync.read(
+      await page.screenshot({ path: 'frames/' + name + '.png' }),
+    )
+  }
   await aim()
   await spin(1)
   assert.ok((await state()).rotation > 0)
@@ -58,11 +67,19 @@ test('mouse practice and visible recovery at laptop width', async (t) => {
   const error = (await state()).rotation
   async function frames(label) {
     const pair = []
-    for (const view of ['Overhead', 'Oblique']) {
-      await click(view)
-      await mouse.move(1120, 590)
-      pair.push(await shot(label + '-' + view))
-      assert.equal((await state()).lift, partial.lift)
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 720],
+    ]) {
+      await page.setViewportSize({ width, height })
+      for (const view of ['Overhead', 'Oblique']) {
+        await click(view)
+        await mouse.move(width - 160, height - 160)
+        const image = await shot([label, view, width].join('-'))
+        const { axis, lift } = await state()
+        assert.equal(lift, partial.lift)
+        pair.push({ image, axis })
+      }
     }
     return pair
   }
@@ -89,21 +106,21 @@ test('mouse practice and visible recovery at laptop width', async (t) => {
   await click('Undo')
   assert.equal((await state()).marks.length, 0)
   const restored = await frames('restored')
-  for (const i of [0, 1]) {
-    const { data, width } = clean[i]
+  for (const [i, { image, axis }] of clean.entries()) {
+    const { data, width, height } = image
     let changed = 0,
       min = 255,
       max = 0
-    for (let y = 140; y < 590; y++)
-      for (let x = 250; x < 790; x++) {
+    for (let y = 80; y < height - 80; y++)
+      for (let x = 0; x < width; x++) {
         const k = (y * width + x) * 4
         min = Math.min(min, data[k])
         max = Math.max(max, data[k])
-        if (Math.abs(data[k] - marked[i].data[k]) > 28) {
-          assert.ok(Math.hypot(x - partial.axis[0], y - partial.axis[1]) < 200)
+        if (Math.abs(data[k] - marked[i].image.data[k]) > 28) {
+          assert.ok(Math.hypot(x - axis[0], y - axis[1]) < 0.12 * height)
           changed++
         }
-        assert.ok(Math.abs(data[k] - restored[i].data[k]) <= 2)
+        assert.ok(Math.abs(data[k] - restored[i].image.data[k]) <= 2)
       }
     console.log({ i, min, max, changed })
     assert.ok(max - min > 100 && changed > 160)
@@ -163,6 +180,11 @@ test('prepare, reverse, carry, miss, refit and repeat with the mouse', async (t)
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
   await page.goto('http://127.0.0.1:' + server.address().port)
+  await page.waitForFunction(
+    () => window.observation?.study.includes('Ruby1'),
+    null,
+    { timeout: 5000 },
+  )
   const { mouse } = page
   const read = () => page.evaluate(() => window.observation)
   const fixed = (await read()).fixed
@@ -211,6 +233,7 @@ test('prepare, reverse, carry, miss, refit and repeat with the mouse', async (t)
           const r = b.getBoundingClientRect()
           return (
             r.left >= 0 &&
+            r.top >= 0 &&
             r.right <= innerWidth &&
             r.bottom <= innerHeight &&
             document
@@ -267,6 +290,14 @@ test('prepare, reverse, carry, miss, refit and repeat with the mouse', async (t)
     previous = parked.position[2]
     await mouse.move(width - 100, 510)
     await frame(spot)
+    const [hx, hy] = parked.hole.map(Math.round)
+    const empty = PNG.sync.read(await page.screenshot())
+    const green = (dx) => empty.data[4 * (hy * width + hx + dx) + 1]
+    assert.ok(green(58) - green(0) > 25, 'dark bore inside empty seat')
+    assert.ok(
+      green(-Math.round(width * 0.088)) - green(58) > 50,
+      'seat contrasts with deck',
+    )
     await click('stock')
     await turn(-48, 'clear')
     assert.deepEqual((await check('resting')).position, parked.position)
@@ -309,4 +340,24 @@ test('prepare, reverse, carry, miss, refit and repeat with the mouse', async (t)
   await handle('axis')
   await click('reset')
   assert.deepEqual((await check('threaded')).position, [0, 0, 0])
+})
+
+test('missing or corrupt study stops practice visibly', async (t) => {
+  const server = await serve()
+  t.after(() => server.close())
+  const browser = await chromium.launch({
+    args: ['--enable-unsafe-swiftshader'],
+  })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  for (const status of [404, 200]) {
+    await page.route('**/study.glb', (r) =>
+      r.fulfill({ status, body: 'invalid' }),
+    )
+    await page.goto('http://127.0.0.1:' + server.address().port)
+    await page.getByRole('alert').waitFor({ timeout: 5000 })
+    assert.match(await page.getByRole('alert').textContent(), /train bridge/i)
+    assert.equal(await page.evaluate(() => window.observation), undefined)
+    assert.equal(await page.locator('button:visible:enabled').count(), 0)
+  }
 })

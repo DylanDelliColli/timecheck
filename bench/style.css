@@ -109,3 +109,11 @@ button:disabled {
   cursor: default;
   background: none;
 }
+body:not(.ready) :is(header, footer, canvas) {
+  visibility: hidden;
+}
+[role='alert'] {
+  margin: 20vh auto;
+  max-width: 30em;
+  line-height: 1.6;
+}

@@ -11,6 +11,8 @@ how to remove and refit one bridge screw. The operator approved the PRD on
 GIT_SSH_COMMAND='ssh -o BatchMode=yes' git clone --branch release/watchmaking git@github.com:DylanDelliColli/timecheck.git timecheck-watchmaking
 ```
 
+[Run the local bench and learn the mouse controls](bench/README.md) or [rebuild the editable Blender study](bench/art/README.md).
+
 ## Watch database
 
 The database is a provenance-first graph of wristwatch references and calibers. JSON

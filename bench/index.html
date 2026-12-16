@@ -5,6 +5,10 @@
   <title>Timecheck · Train bridge</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="style.css" />
+  <p role="alert" hidden>
+    Couldn’t open the train bridge. Check the model files and WebGL 2 support,
+    then reload.
+  </p>
   <canvas
     tabindex="0"
     aria-label="Train bridge with working screw on the left"
@@ -53,5 +57,8 @@
       ><button id="in" aria-label="Zoom in">+</button>
     </nav>
   </footer>
+  <script type="importmap">
+    { "imports": { "three": "./node_modules/three/build/three.module.js" } }
+  </script>
   <script type="module" src="viewer.js"></script>
 </html>

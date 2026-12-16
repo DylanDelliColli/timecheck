@@ -4,6 +4,9 @@ import { once } from 'node:events'
 
 const files = new Set([
   'index.html',
+  'public/models/study.glb',
+  'node_modules/three/examples/jsm/loaders/GLTFLoader.js',
+  'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js',
   'viewer.js',
   'camera.js',
   'mechanics.js',
@@ -12,7 +15,12 @@ const files = new Set([
   'node_modules/three/build/three.module.js',
   'node_modules/three/build/three.core.js',
 ])
-const mime = { js: 'text/javascript', html: 'text/html', css: 'text/css' }
+const mime = {
+  glb: 'model/gltf-binary',
+  js: 'text/javascript',
+  html: 'text/html',
+  css: 'text/css',
+}
 export async function serve() {
   const server = createServer(async (req, res) => {
     const path = req.url === '/' ? 'index.html' : req.url.slice(1)
