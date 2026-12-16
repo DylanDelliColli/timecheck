@@ -1,0 +1,13 @@
+{
+  "name": "timecheck-bench",
+  "private": true,
+  "type": "module",
+  "engines": {"node": "22.x"},
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test mechanics.test.js",
+    "test:e2e": "node --test browser.test.js"
+  },
+  "dependencies": {"three": "0.180.0"},
+  "devDependencies": {"playwright": "1.58.2", "pngjs": "7.0.0"}
+}
