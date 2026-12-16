@@ -151,3 +151,162 @@ test('mouse practice and visible recovery at laptop width', async (t) => {
   assert.equal((await state()).lift, 0)
   assert.equal((await state()).angle, 0)
 })
+
+test('prepare, reverse, carry, miss, refit and repeat with the mouse', async (t) => {
+  await mkdir('frames', { recursive: true })
+  const server = await serve()
+  t.after(() => server.close())
+  const browser = await chromium.launch({
+    args: ['--enable-unsafe-swiftshader'],
+  })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  page.setDefaultTimeout(5000)
+  await page.goto('http://127.0.0.1:' + server.address().port)
+  const { mouse } = page
+  const read = () => page.evaluate(() => window.observation)
+  const fixed = (await read()).fixed
+  const check = async (location) => {
+    await page.waitForFunction(() => !window.observation.moving)
+    const state = await read()
+    assert.equal(state.location, location)
+    assert.equal(state.count, 1)
+    assert.deepEqual(state.fixed, fixed)
+    assert.ok(fixed.length)
+    return state
+  }
+  const click = (id) => page.locator('#' + id).click()
+  const target = async (key) => mouse.move(...(await read())[key])
+  async function handle(key) {
+    await target(key)
+    await mouse.down()
+    await mouse.up()
+  }
+  async function turn(n, contact = 'good') {
+    await target('axis')
+    await mouse.down({ button: 'right' })
+    assert.equal((await read()).contact, contact)
+    await mouse.wheel(0, -100 * n)
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    )
+    await mouse.up({ button: 'right' })
+  }
+  async function frame(name) {
+    const image = PNG.sync.read(
+      await page.screenshot({ path: 'frames/' + name + '.png' }),
+    )
+    const [x, y] = (await read()).axis.map(Math.round)
+    const pixels = []
+    for (let j = -30; j <= 30; j++)
+      for (let i = -30; i <= 30; i++)
+        pixels.push(image.data[4 * ((y + j) * image.width + x + i) + 1])
+    assert.ok(Math.max(...pixels) - Math.min(...pixels) > 80)
+    assert.ok(
+      await page.locator('button:visible').evaluateAll((buttons) =>
+        buttons.every((b) => {
+          const r = b.getBoundingClientRect()
+          return (
+            r.left >= 0 &&
+            r.right <= innerWidth &&
+            r.bottom <= innerHeight &&
+            document
+              .elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+              .closest('button') === b
+          )
+        }),
+      ),
+    )
+  }
+  await click('help')
+  assert.ok(await page.locator('#guide').isVisible())
+  await page.keyboard.press('Escape')
+  await click('stock')
+  await target('axis')
+  await mouse.down({ button: 'right' })
+  assert.equal((await read()).contact, 'poor')
+  await check('threaded')
+  await frame('stock')
+  const thick = (await read()).thickness
+  await mouse.up({ button: 'right' })
+  await click('dress')
+  assert.ok((await read()).thickness < thick)
+  await turn(24)
+  const halfway = await check('threaded')
+  await click('side')
+  await click('tweezers')
+  await handle('axis')
+  assert.equal((await check('threaded')).lift, halfway.lift)
+  await click('stock')
+  await turn(-1)
+  assert.ok((await read()).lift < halfway.lift)
+  let previous
+  for (const [width, spot] of [
+    [1280, 'north'],
+    [1680, 'south'],
+  ]) {
+    await page.setViewportSize({ width, height: (width * 9) / 16 })
+    await turn(60)
+    await check('loose')
+    await click('tweezers')
+    await handle('axis')
+    await check('held')
+    await click('in')
+    await click('top')
+    await click('out')
+    await check('held')
+    await target(spot)
+    await frame('carry-' + width)
+    await handle(spot)
+    const parked = await check('resting')
+    assert.ok(parked.position[0] < -3)
+    assert.notEqual(parked.position[2], previous)
+    previous = parked.position[2]
+    await mouse.move(width - 100, 510)
+    await frame(spot)
+    await click('stock')
+    await turn(-48, 'clear')
+    assert.deepEqual((await check('resting')).position, parked.position)
+    await click('tweezers')
+    await handle('axis')
+    await click('undo')
+    assert.deepEqual((await check('resting')).position, parked.position)
+    await handle('axis')
+    await click('side')
+    await check('held')
+    if (width === 1280) {
+      // Miss the hole by roughly half a head radius, still on the seating face.
+      const [x, y] = (await read()).hole
+      await mouse.click(x + 45, y)
+      const miss = await check('resting')
+      assert.ok(miss.position[0] > 0.4)
+      await click('stock')
+      await turn(-1, 'clear')
+      assert.deepEqual((await check('resting')).position, miss.position)
+      await turn(1, 'clear')
+      await click('tweezers')
+      await handle('axis')
+      await check('held')
+    }
+    await target('hole')
+    await frame('return-' + width)
+    await handle('hole')
+    await check('loose')
+    await click('stock')
+    await turn(-48)
+    assert.deepEqual((await check('threaded')).position, [0, 0, 0])
+    await mouse.move(width - 100, 510)
+    await frame('flush-' + width)
+  }
+  await turn(48)
+  await click('tweezers')
+  await handle('axis')
+  await page.keyboard.press('Escape')
+  await check('loose')
+  await handle('axis')
+  await click('reset')
+  assert.deepEqual((await check('threaded')).position, [0, 0, 0])
+})

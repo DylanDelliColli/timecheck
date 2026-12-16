@@ -100,7 +100,7 @@ const steel = brushed(0xe0e6ed, 2.2)
 const recess = metal(0x222e3b)
 function screw() {
   const screw = new T.Group()
-  disc(screw, d.hole * 0.8, -0.98, 0, steel)
+  disc(screw, d.hole * 0.8, -d.shaft, 0, steel)
   for (let i = 0; i < 6; i++)
     disc(screw, d.hole * 0.93, -0.96 + i * 0.16, -0.9 + i * 0.16, steel)
   disc(screw, d.radius, 0, d.floor, recess)
@@ -127,13 +127,14 @@ export function assembly(scene) {
     const hole = new T.Path()
     hole.absarc(x, -z, d.hole + 0.04, 0, 2 * Math.PI, true)
     shape.holes.push(hole)
-    disc(
+    const seat = mesh(
       scene,
-      d.radius + 0.065,
-      d.surface,
-      d.surface + 0.002,
-      recess,
-    ).position.set(x, d.surface + 0.001, z)
+      new T.RingGeometry(d.hole, d.radius + 0.065, 96),
+      metal(0x55616d),
+    )
+    seat.rotation.x = -Math.PI / 2
+    seat.position.set(x, d.surface + 0.003, z)
+    disc(scene, d.hole, -0.85, -0.82, recess).position.set(x, -0.835, z)
   }
   extrude(scene, shape, 0.85, d.surface - 0.85, brushed(0xa4a8ab, 7), 0.065)
   const fixed = screw()
@@ -141,7 +142,7 @@ export function assembly(scene) {
   fixed.rotation.y = -0.58
   const working = screw()
   scene.add(fixed, working)
-  return working
+  return { working, fixed }
 }
 
 export function scratch({ side, along }) {
@@ -205,5 +206,98 @@ export function driver(tip) {
     }
   wedge.computeVertexNormals()
   mesh(group, wedge, ghost, 0.515).castShadow = false
+  return group
+}
+
+// Turned metal rims with a rolled highlight on both edges.
+function rim(parent, r, y, h, w, material) {
+  const profile = [
+    [r - w, 0],
+    [r, 0],
+    [r, h - 0.035],
+    [r - 0.026, h],
+    [r - w + 0.025, h],
+    [r - w, h - 0.035],
+    [r - w, 0],
+  ]
+  mesh(
+    parent,
+    new T.LatheGeometry(
+      profile.map(([x, z]) => new T.Vector2(x, z)),
+      128,
+    ),
+    material,
+    y,
+  )
+}
+
+export function furniture(scene) {
+  const brass = metal(0xcfaa69, 0.73, 0.32)
+  const gunmetal = metal(0x3c525b)
+  const holder = new T.Group()
+  holder.position.set(1.15, 0, -0.26)
+  scene.add(holder)
+  disc(holder, 2.95, -1.21, -0.85, gunmetal)
+  rim(holder, 3, -1.21, 0.46, 0.15, brass)
+  rim(holder, 2.76, -0.87, 0.06, 0.07, recess)
+  for (const side of [-1, 1]) {
+    const jaw = new T.Shape()
+    jaw.moveTo(-0.72, -0.21)
+    jaw.lineTo(0.72, -0.21)
+    jaw.lineTo(0.72, 0.18)
+    jaw.lineTo(-0.72, 0.18)
+    jaw.closePath()
+    const block = extrude(holder, jaw, 0.65, -0.86, gunmetal, 0.05)
+    block.position.z = side * 2.23
+    for (const x of [-0.48, 0.48]) {
+      disc(holder, 0.12, -0.22, -0.18, brass).position.set(x, -0.2, side * 2.23)
+    }
+    for (let i = -3; i <= 3; i++) {
+      mesh(
+        holder,
+        new T.BoxGeometry(0.032, 0.012, 0.28),
+        recess,
+        -0.206,
+      ).position.set(i * 0.075, -0.206, side * 2.23)
+    }
+  }
+  const tray = new T.Group()
+  tray.position.x = d.tray.x
+  scene.add(tray)
+  disc(tray, d.tray.radius, -1.215, d.tray.floor, metal(0x709999, 0, 1))
+  rim(tray, d.tray.radius + 0.14, -1.21, 0.51, 0.14, brass)
+  rim(tray, d.tray.radius, d.tray.floor, 0.06, 0.055, gunmetal)
+}
+
+export function tweezers() {
+  const group = new T.Group()
+  for (const side of [-1, 1]) {
+    const arm = new T.Group()
+    group.add(arm)
+    const shape = new T.Shape()
+    shape.moveTo(0, 0)
+    shape.lineTo(0.07, 0.02)
+    shape.lineTo(0.36, 1.05)
+    shape.lineTo(-0.54, 8)
+    shape.lineTo(-0.91, 8)
+    shape.lineTo(0.08, 1.05)
+    shape.closePath()
+    const tine = extrude(arm, shape, 0.16, -0.08, brushed(0x9aafbd, 5), 0.018)
+    tine.rotation.y = Math.PI
+    for (let i = 0; i < 10; i++)
+      mesh(
+        arm,
+        new T.BoxGeometry(0.28, 0.012, 0.036),
+        recess,
+        0.081,
+      ).position.set(
+        -0.22 + (2.15 + i * 0.11 - 1.05) * 0.136,
+        0.081,
+        2.15 + i * 0.11,
+      )
+    arm.scale.x = -side
+    arm.rotation.x = -0.37
+  }
+  group.rotation.y = 0.32
   return group
 }

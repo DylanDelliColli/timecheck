@@ -1,8 +1,7 @@
 # Timecheck · Train bridge
 
-Practice turning the **left screw**. The second screw stays fixed. This first
-study stops at a loose screw over its hole. It does not include pickup, storage
-or tool preparation.
+Practise removing and refitting the **left screw on the bridge**. The other
+screw stays fixed. The round dish to the left of the holder is the parts tray.
 
 ## Run locally
 
@@ -20,6 +19,9 @@ reload starts over. No Python or database setup is needed.
 
 ## Mouse controls
 
+* Fine starts ready to use. Click Stock to compare its thicker edge. Try
+  lowering it over the slot, then release and click Dress stock to thin it.
+  The bars in the tool buttons show the two edge profiles.
 * Move over the canvas to aim. In Oblique the small gold ring under the raised
   edge shows where it will land. Move away to inspect the metal.
 * Roll the wheel with the blade raised to match the slot. Either end can lead.
@@ -30,8 +32,22 @@ reload starts over. No Python or database setup is needed.
   down to tighten. At either stop, reverse to come back. Release at any point
   and press again to resume. A slip kicks the blade out. Release, move back
   over the head and press again for another try.
+* The screw stops rising after two revolutions. Select Tweezers and
+  left-click the head. The tips close and spring back if it is still captive.
+  Once it's free, move the mouse to carry it. No need to hold a button.
+* Left-click again to put it down. The ring under the screw marks where
+  the shaft will land. Gold lets you park it inside the tray or just beside
+  the hole. Red means there isn't room there and you keep your grip.
+  Turquoise returns it to the hole. Zoom out if the tray is out of view.
+* Retrieve it by clicking the parked head. Return it over the hole, click
+  when the ring turns turquoise, then select a fitting blade. Line it up
+  again, hold right and wheel down to seat the screw. Release and repeat
+  with another tray position.
+* Undo, Escape, switching tools or leaving the window for another app
+  during a lift returns the screw to its pickup point.
 * Click Overhead or Oblique and − or + for inspection. Undo backs out one
-  scratch or one continuous engagement. It leaves the blade angle alone.
+  scratch, continuous engagement or completed move. It preserves blade
+  angle, tool choice and dressing.
   Reset restores the starting work and tool and clears undo. Help opens a
   short reminder. Dismiss it with Escape or click outside.
 
@@ -50,7 +66,7 @@ npm --prefix bench run test:e2e
 ```
 
 The browser test starts and stops its own loopback server. It uses Playwright
-mouse and keyboard input in 1280 × 720 Chromium with software WebGL available.
+mouse and keyboard input in 1280 × 720 and 1680 × 945 Chromium with software WebGL available.
 It reads a detached observation of the work and compares pixels in the PNGs
 under `bench/frames/`. The browser test does not measure physical wheel feel.
 Three.js supplies the renderer and geometry. Playwright drives Chromium and
@@ -83,3 +99,17 @@ behaviours below are modelling assumptions.
   geometry, and `viewer.js` applies poses, including the tip pivot at the
   cutting edge. The translucent upper tool and colour changes aid inspection.
   No pressure, torque or real damage threshold is inferred.
+* Stock starts at 0.30 thick. Dressing brings it to 0.14 and persists until
+  reset. The same thickness scales the 3D edge and determines slot contact.
+* The holder supports the bridge at −0.85. The tray centre is X −4, Z 0,
+  with inner radius 1.65 and floor −1.06. The whole head must fit within
+  the tray. A click within the head radius grips a fully loose screw.
+  The tweezers carry it upright with the shaft end 0.18 above the seated
+  head level. A parked screw balances on its 0.98 shaft. This simplifies
+  handling by omitting tipping, rolling and collisions.
+* The shaft can re-enter within 0.24 of the hole centre. A miss out to
+  0.65 rests on the bridge. Only a screw in the hole responds to the
+  driver. Unsupported drops are ignored. Camera projection targets the top
+  of the screw for pickup and the supporting plane for placement. The
+  ring shows that plane even through the head. The 170 ms lift, drop and
+  contact motions illustrate the change. Input takes effect immediately.

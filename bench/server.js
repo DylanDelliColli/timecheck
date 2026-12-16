@@ -5,6 +5,7 @@ import { once } from 'node:events'
 const files = new Set([
   'index.html',
   'viewer.js',
+  'camera.js',
   'mechanics.js',
   'parts.js',
   'style.css',
