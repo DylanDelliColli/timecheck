@@ -1,3 +1,4 @@
+import { GLTFLoader } from './node_modules/three/examples/jsm/loaders/GLTFLoader.js'
 import * as T from './node_modules/three/build/three.module.js'
 import { dimensions as d } from './mechanics.js'
 
@@ -57,7 +58,9 @@ export function studio(scene) {
   light.position.set(-3, 6, -4)
   light.castShadow = true
   light.shadow.mapSize.set(1024, 1024)
-  light.shadow.normalBias = 0.008
+  light.shadow.camera.far = 16
+  light.shadow.bias = -0.0006
+  light.shadow.normalBias = 0.012
   light.shadow.radius = 7
   scene.add(light)
   const mat = mesh(
@@ -67,6 +70,25 @@ export function studio(scene) {
     -1.22,
   )
   mat.rotation.x = -Math.PI / 2
+  const felt = document.createElement('canvas')
+  felt.width = felt.height = 1024
+  const brush = felt.getContext('2d')
+  const pixels = brush.createImageData(1024, 1024)
+  let seed = 31
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0
+    pixels.data.fill(205 + (seed >>> 27), i, i + 3)
+    pixels.data[i + 3] = 255
+  }
+  brush.putImageData(pixels, 0, 0)
+  const falloff = brush.createRadialGradient(512, 512, 75, 512, 512, 512)
+  falloff.addColorStop(0, '#0000')
+  falloff.addColorStop(1, '#0009')
+  brush.fillStyle = falloff
+  brush.fillRect(0, 0, 1024, 1024)
+  mat.material.map = new T.CanvasTexture(felt)
+  mat.material.map.repeat.setScalar(2.5)
+  mat.material.map.offset.setScalar(-0.75)
 }
 
 // Extrusion cap UVs are local millimetres. Vary the finish along the brush
@@ -96,53 +118,49 @@ function brushed(color, scale) {
   mat.map.repeat.set(1 / scale, 1 / scale)
   return mat
 }
-const steel = brushed(0xe0e6ed, 2.2)
-const recess = metal(0x222e3b)
-function screw() {
-  const screw = new T.Group()
-  disc(screw, d.hole * 0.8, -d.shaft, 0, steel)
-  for (let i = 0; i < 6; i++)
-    disc(screw, d.hole * 0.93, -0.96 + i * 0.16, -0.9 + i * 0.16, steel)
-  disc(screw, d.radius, 0, d.floor, recess)
-  const r = d.radius - 0.024
-  const a = Math.asin((d.slot / 2 + 0.024) / r)
-  for (const angle of [0, Math.PI]) {
-    const land = new T.Shape()
-    land.absarc(0, 0, r, a, Math.PI - a, false)
-    land.closePath()
-    extrude(screw, land, d.head - d.floor, d.floor, steel, 0.024).rotation.y =
-      angle
-  }
-  return screw
+// Planar UVs keep the grain registered to the machined part as it turns.
+export function finish(study) {
+  const steel = brushed(0xf2f5fa, 2.15)
+  const nickel = brushed(0xe0d7c5, 6)
+  nickel.map.offset.x -= 1.2 / 6
+  study.traverse((node) => {
+    if (!node.isMesh) return
+    const name = node.material.name
+    if (name !== 'Bright steel' && name !== 'Satin nickel') return
+    const p = node.geometry.attributes.position
+    const uv = new T.BufferAttribute(new Float32Array(2 * p.count), 2)
+    for (let i = 0; i < p.count; i++)
+      uv.setXY(i, p.getX(i) * 1000, -p.getZ(i) * 1000)
+    node.geometry.setAttribute('uv', uv)
+    node.material = name === 'Bright steel' ? steel : nickel
+  })
 }
 
-export function assembly(scene) {
-  const shape = new T.Shape()
-  const curve = new T.CatmullRomCurve3(
-    d.footprint.map(([x, z]) => new T.Vector3(x, 0, z)),
-    true,
-  )
-  shape.setFromPoints(curve.getPoints(140).map((p) => new T.Vector2(p.x, -p.z)))
-  for (const [x, z] of [[0, 0], d.fixed]) {
-    const hole = new T.Path()
-    hole.absarc(x, -z, d.hole + 0.04, 0, 2 * Math.PI, true)
-    shape.holes.push(hole)
-    const seat = mesh(
-      scene,
-      new T.RingGeometry(d.hole, d.radius + 0.065, 96),
-      metal(0x55616d),
-    )
-    seat.rotation.x = -Math.PI / 2
-    seat.position.set(x, d.surface + 0.003, z)
-    disc(scene, d.hole, -0.85, -0.82, recess).position.set(x, -0.835, z)
+const recess = metal(0x222e3b)
+
+export async function assembly(bytes) {
+  const { scene } = await new GLTFLoader().parseAsync(bytes, '')
+  // The study has rigid groups. Convert translations and mesh sizes once,
+  // leaving group pivots (and any later child marks) in bench millimetres.
+  scene.traverse((node) => {
+    node.position.multiplyScalar(1000)
+    if (node.isMesh) {
+      node.scale.multiplyScalar(1000)
+      node.castShadow = node.receiveShadow = true
+    }
+  })
+  function part(name) {
+    const nodes = scene.getObjectsByProperty('name', name)
+    if (nodes.length !== 1 || !nodes[0].getObjectByProperty('isMesh', true))
+      throw new Error('Missing or duplicate study part ' + name)
+    return nodes[0]
   }
-  extrude(scene, shape, 0.85, d.surface - 0.85, brushed(0xa4a8ab, 7), 0.065)
-  const fixed = screw()
-  fixed.position.set(d.fixed[0], d.surface, d.fixed[1])
-  fixed.rotation.y = -0.58
-  const working = screw()
-  scene.add(fixed, working)
-  return { working, fixed }
+  return {
+    scene,
+    working: part('WorkingScrew'),
+    fixed: part('FixedScrew'),
+    bridge: part('Bridge'),
+  }
 }
 
 export function scratch({ side, along }) {
@@ -196,7 +214,7 @@ export function driver(tip) {
   )
   bar.add(outline)
   const ghost = metal(0xf3d299, 0.3)
-  Object.assign(ghost, { transparent: true, opacity: 0.46, depthWrite: false })
+  Object.assign(ghost, { transparent: true, opacity: 0.29, depthWrite: false })
   const wedge = new T.BoxGeometry(tip.width, 0.86, tip.thickness)
   const vertices = wedge.attributes.position
   for (let i = 0; i < vertices.count; i++)
@@ -233,11 +251,26 @@ function rim(parent, r, y, h, w, material) {
 
 export function furniture(scene) {
   const brass = metal(0xcfaa69, 0.73, 0.32)
-  const gunmetal = metal(0x3c525b)
+  const gunmetal = brushed(0x465e68, 6)
   const holder = new T.Group()
   holder.position.set(1.15, 0, -0.26)
   scene.add(holder)
-  disc(holder, 2.95, -1.21, -0.85, gunmetal)
+  disc(holder, 2.95, -1.21, -1.04, metal(0x0d1116, 0, 1))
+  const plate = new T.Shape()
+  plate.absarc(0, 0, 2.93, 0, 2 * Math.PI, false)
+  for (const [x, z] of [[0, 0], d.fixed]) {
+    const bore = new T.Path()
+    bore.absarc(
+      x - holder.position.x,
+      holder.position.z - z,
+      d.hole + 0.03,
+      0,
+      2 * Math.PI,
+      true,
+    )
+    plate.holes.push(bore)
+  }
+  extrude(holder, plate, 0.19, -1.04, gunmetal)
   rim(holder, 3, -1.21, 0.46, 0.15, brass)
   rim(holder, 2.76, -0.87, 0.06, 0.07, recess)
   for (const side of [-1, 1]) {
@@ -264,7 +297,18 @@ export function furniture(scene) {
   const tray = new T.Group()
   tray.position.x = d.tray.x
   scene.add(tray)
-  disc(tray, d.tray.radius, -1.215, d.tray.floor, metal(0x709999, 0, 1))
+  const lining = metal(0x709999, 0, 1)
+  const pad = document.createElement('canvas')
+  pad.width = pad.height = 256
+  const ctx = pad.getContext('2d')
+  const shade = ctx.createRadialGradient(128, 128, 0, 128, 128, 128)
+  shade.addColorStop(0, '#fff')
+  shade.addColorStop(0.8, '#ccc')
+  shade.addColorStop(1, '#555')
+  ctx.fillStyle = shade
+  ctx.fillRect(0, 0, 256, 256)
+  lining.map = new T.CanvasTexture(pad)
+  disc(tray, d.tray.radius, -1.215, d.tray.floor, lining)
   rim(tray, d.tray.radius + 0.14, -1.21, 0.51, 0.14, brass)
   rim(tray, d.tray.radius, d.tray.floor, 0.06, 0.055, gunmetal)
 }
@@ -282,7 +326,9 @@ export function tweezers() {
     shape.lineTo(-0.91, 8)
     shape.lineTo(0.08, 1.05)
     shape.closePath()
-    const tine = extrude(arm, shape, 0.16, -0.08, brushed(0x9aafbd, 5), 0.018)
+    const finish = brushed(0x91a7b8, 5)
+    finish.roughness = 0.56
+    const tine = extrude(arm, shape, 0.16, -0.08, finish, 0.018)
     tine.rotation.y = Math.PI
     for (let i = 0; i < 10; i++)
       mesh(

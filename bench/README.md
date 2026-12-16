@@ -15,7 +15,8 @@ npm --prefix bench start
 
 Open the printed loopback URL. Each start chooses an available port. Stop with
 Ctrl+C. The installed app runs offline and keeps work only in this tab. A
-reload starts over. No Python or database setup is needed.
+reload starts over. If the bridge fails to open, check that
+`bench/public/models/study.glb` is present and WebGL 2 is enabled, then reload. No Python or database setup is needed.
 
 ## Mouse controls
 
@@ -63,14 +64,33 @@ needs Chromium's usual system libraries. From the repository root run
 (cd bench && npx playwright install chromium)
 npm --prefix bench test
 npm --prefix bench run test:e2e
+npm --prefix bench run capture
 ```
 
 The browser test starts and stops its own loopback server. It uses Playwright
-mouse and keyboard input in 1280 × 720 and 1680 × 945 Chromium with software WebGL available.
+mouse and keyboard input in 1280 × 720, 1440 × 900 and 1680 × 945 Chromium with software WebGL available.
 It reads a detached observation of the work and compares pixels in the PNGs
 under `bench/frames/`. The browser test does not measure physical wheel feel.
-Three.js supplies the renderer and geometry. Playwright drives Chromium and
+Capture records two uninterrupted 1280 × 720 WebMs and stills under
+`bench/frames/capture/`. Watch `cycle.webm` for removal, tray placement and
+refit, then `recovery.webm` for a slip, inspection, undo and clean retry.
+Playwright sends grouped wheel deltas for short recordings. Timing depends
+on the renderer. Each run replaces the named recordings.
+
+Three.js loads the original Blender study and renders the tools. Playwright drives Chromium and
 pngjs reads screenshots. No runtime CDN or downloaded artwork is used.
+
+## Twenty cycles with a physical mouse
+
+Record `git rev-parse HEAD`, browser, mouse and wheel type, and the run
+command above. Try twenty removal and refit cycles at your own pace. Vary
+the tray position. Pause halfway, change view, try lifting, then reverse a
+turn. Inspect and undo a slip. Try tightening beside the hole. Check that
+you can recover the same screw each time and the other screw stays put.
+
+Which actions still require judgment? Where do the controls or camera get
+in the way? Would you keep going? This is a feel check for the operator.
+The exercise cannot teach tool pressure or certify repair skills.
 
 ## Registration and assumptions
 
@@ -78,15 +98,17 @@ The [PRD](../docs/PRD.md) identifies the ETA 6497-1 technical communication
 [revision 13](https://portal.eta.ch/en/technicaldocuments/index/pdf/id/1631/#page=12)
 as the reference. See page 1 for context, pages 3–4 for the parts list and
 pages 12–13 for train bridge 16 Var and the pair of 902 Var screws. Left and
-right here describe the local study orientation. This grey prototype uses
-original placeholder shapes. All dimensions, placements, materials and
+right here describe the local study orientation. See the [editable study](art/README.md)
+for the selected left screw, source pages, measured registration, Blender
+generation, export and render commands. All dimensions, placements, materials and
 behaviours below are modelling assumptions.
 
 * `mechanics.js` owns dimensions in mm. Y points up. The working origin is
   the seat at (0, 0, 0), slot along X. The landmark sits at X 2.55, Z −0.8.
   The footprint is a closed spline through X,Z control points. The bridge
-  surface is at 0, hole radius 0.38, head radius 0.9 and height 0.32. A dark
-  seat indicates the recess. The shaft rings suggest threads.
+  seat is at 0, deck at 0.08, hole radius 0.38, head radius 0.9 and height
+  0.32. The loader converts GLB metres to mm. The tests compare the shared
+  dimensions with `public/models/study.json` and probe the loaded surfaces.
 * Slot width 0.22, floor 0.15 above the seat. The tip spans 1.46 × 0.14.
   A centre within 0.10 can steady into place if the projected thickness
   fits, the edge spans 65–95% of the diameter and thickness fills at least
@@ -101,7 +123,7 @@ behaviours below are modelling assumptions.
   No pressure, torque or real damage threshold is inferred.
 * Stock starts at 0.30 thick. Dressing brings it to 0.14 and persists until
   reset. The same thickness scales the 3D edge and determines slot contact.
-* The holder supports the bridge at −0.85. The tray centre is X −4, Z 0,
+* The holder plate at −0.85 has clearance holes under both shafts. The tray centre is X −4, Z 0,
   with inner radius 1.65 and floor −1.06. The whole head must fit within
   the tray. A click within the head radius grips a fully loose screw.
   The tweezers carry it upright with the shaft end 0.18 above the seated

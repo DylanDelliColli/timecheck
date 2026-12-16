@@ -4,6 +4,7 @@ import { Bench, dimensions as d } from './mechanics.js'
 import {
   studio,
   assembly,
+  finish,
   driver,
   scratch,
   furniture,
@@ -11,14 +12,30 @@ import {
 } from './parts.js'
 
 const canvas = document.querySelector('canvas')
-const renderer = new T.WebGLRenderer({ canvas, antialias: true })
+async function load() {
+  const response = await fetch('public/models/study.glb')
+  if (!response.ok) throw new Error('Study HTTP ' + response.status)
+  const model = await assembly(await response.arrayBuffer())
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true })
+  return { ...model, renderer }
+}
+const {
+  scene: model,
+  working: work,
+  fixed,
+  renderer,
+} = await load().catch((error) => {
+  document.querySelector('[role=alert]').hidden = false
+  throw error
+})
+finish(model)
+const study = model.children.map((node) => node.name)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFSoftShadowMap
 const scene = new T.Scene()
+scene.add(model)
 studio(scene)
 furniture(scene)
-const { working: work, fixed } = assembly(scene)
-work.name = 'WorkingScrew'
 const forceps = tweezers()
 scene.add(forceps)
 const b = new Bench()
@@ -136,6 +153,7 @@ Object.defineProperty(window, 'observation', {
   get() {
     const { x, y, z } = work.position
     return {
+      study: [...study],
       angle: b.angle,
       thickness: blade.children[0].geometry.parameters.depth * blade.scale.z,
       lift: b.lift,
@@ -272,3 +290,4 @@ button('out').onclick = () => {
 }
 window.addEventListener('resize', frame)
 frame()
+document.body.classList.add('ready')
